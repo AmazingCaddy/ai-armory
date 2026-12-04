@@ -16,10 +16,11 @@ Initialize a Git repository in the current project directory if one does not alr
 
 ## Execution
 
-Run the appropriate script from the project root:
+Run the appropriate script from the target project root (or with `SPECIFY_INIT_DIR` set to the target repo root). Prefer the project script if present; otherwise run the bundled plugin script resolved relative to this `SKILL.md` directory:
 
-- **Bash**: `.specify/extensions/git/scripts/bash/initialize-repo.sh`
-- **PowerShell**: `.specify/extensions/git/scripts/powershell/initialize-repo.ps1`
+- **PowerShell (project)**: `.specify/extensions/git/scripts/powershell/initialize-repo.ps1`
+- **PowerShell (plugin fallback)**: `../../extensions/git/scripts/powershell/initialize-repo.ps1`
+- **Bash (project, if installed)**: `.specify/extensions/git/scripts/bash/initialize-repo.sh`
 
 If the extension scripts are not found, fall back to:
 - **Bash**: `git init && git add . && git commit -m "Initial commit from Specify template"`

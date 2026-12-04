@@ -19,7 +19,7 @@ Automatically stage and commit all changes after a Spec Kit command completes.
 This command is invoked as a hook after (or before) core commands. It:
 
 1. Determines the event name from the hook context (e.g., if invoked as an `after_specify` hook, the event is `after_specify`; if `before_plan`, the event is `before_plan`)
-2. Checks `.specify/extensions/git/git-config.yml` for the `auto_commit` section
+2. Checks `.specify/extensions/git/git-config.yml` (falling back to the plugin's bundled `../../extensions/git/git-config.yml` relative to this `SKILL.md` directory) for the `auto_commit` section
 3. Looks up the specific event key to see if auto-commit is enabled
 4. Falls back to `auto_commit.default` if no event-specific key exists
 5. Determines the commit message based on `commit_style` (see below)
@@ -34,10 +34,11 @@ Controlled by the `commit_style` key in `.specify/extensions/git/git-config.yml`
 
 ## Execution
 
-Determine the event name from the hook that triggered this command, then run the script:
+Determine the event name from the hook that triggered this command, then run the script from the target repository root (or with `SPECIFY_INIT_DIR` set to the target repo root). Prefer the project script if present; otherwise run the bundled plugin script resolved relative to this `SKILL.md` directory:
 
-- **Bash**: `.specify/extensions/git/scripts/bash/auto-commit.sh <event_name> [--message-file <path>]`
-- **PowerShell**: `.specify/extensions/git/scripts/powershell/auto-commit.ps1 <event_name> [-MessageFile <path>]`
+- **PowerShell (project)**: `.specify/extensions/git/scripts/powershell/auto-commit.ps1 <event_name> [-MessageFile <path>]`
+- **PowerShell (plugin fallback)**: `../../extensions/git/scripts/powershell/auto-commit.ps1 <event_name> [-MessageFile <path>]`
+- **Bash (project, if installed)**: `.specify/extensions/git/scripts/bash/auto-commit.sh <event_name> [--message-file <path>]`
 
 Replace `<event_name>` with the actual hook event (e.g., `after_specify`, `before_plan`, `after_implement`). Only pass a generated message when `commit_style: conventional` is configured — first check `.specify/extensions/git/git-config.yml` for the value of `commit_style`:
 

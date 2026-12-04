@@ -67,7 +67,7 @@ Identify inconsistencies, duplications, ambiguities, and underspecified items ac
 
 ### 1. Initialize Analysis Context
 
-Run `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireSpec -RequireTasks -IncludeTasks` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
+Run `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireSpec -RequireTasks -IncludeTasks` once from the target repository root (or with `SPECIFY_INIT_DIR` set to the target repo root). If `.specify/scripts/powershell/check-prerequisites.ps1` does not exist in the target repository, run the bundled plugin script `../../scripts/powershell/check-prerequisites.ps1` (resolved relative to this `SKILL.md` directory) with the same arguments. Parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
 
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md

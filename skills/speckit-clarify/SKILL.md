@@ -61,7 +61,7 @@ Note: This clarification workflow is expected to run (and be completed) BEFORE i
 
 Execution steps:
 
-1. Run `.specify/scripts/powershell/check-prerequisites.ps1 -Json -PathsOnly` from repo root **once** (combined `--json --paths-only` mode / `-Json -PathsOnly`). Parse minimal JSON payload fields:
+1. Run `.specify/scripts/powershell/check-prerequisites.ps1 -Json -PathsOnly` from the target repository root (or with `SPECIFY_INIT_DIR` set to the target repo root) **once** (combined `--json --paths-only` mode / `-Json -PathsOnly`). If `.specify/scripts/powershell/check-prerequisites.ps1` does not exist in the target repository, run the bundled plugin script `../../scripts/powershell/check-prerequisites.ps1` (resolved relative to this `SKILL.md` directory) with the same arguments. Parse minimal JSON payload fields:
    - `FEATURE_DIR`
    - `FEATURE_SPEC`
    - (Optionally capture `IMPL_PLAN`, `TASKS` for future chained flows.)
