@@ -46,7 +46,7 @@ if ($MessageFile) {
 
 function Find-ProjectRoot {
     param([string]$StartDir)
-    $current = Resolve-Path -LiteralPath $StartDir
+    $current = (Resolve-Path -LiteralPath $StartDir).Path
     while ($true) {
         foreach ($marker in @('.specify', '.git')) {
             if (Test-Path -LiteralPath (Join-Path $current $marker)) {
@@ -54,13 +54,22 @@ function Find-ProjectRoot {
             }
         }
         $parent = Split-Path $current -Parent
-        if ($parent -eq $current) { return $null }
+        if ([string]::IsNullOrEmpty($parent) -or $parent -eq $current) { return $null }
         $current = $parent
     }
 }
 
-$repoRoot = Find-ProjectRoot -StartDir $PSScriptRoot
-if (-not $repoRoot) { $repoRoot = Get-Location }
+if ($env:SPECIFY_INIT_DIR) {
+    $resolvedInit = Resolve-Path -LiteralPath $env:SPECIFY_INIT_DIR -ErrorAction SilentlyContinue
+    if (-not $resolvedInit -or -not (Test-Path -LiteralPath $resolvedInit.Path -PathType Container)) {
+        Write-Warning "[specify] Error: SPECIFY_INIT_DIR does not point to an existing directory: $($env:SPECIFY_INIT_DIR)"
+        exit 1
+    }
+    $repoRoot = $resolvedInit.Path
+} else {
+    $repoRoot = Find-ProjectRoot -StartDir (Get-Location).Path
+    if (-not $repoRoot) { $repoRoot = (Get-Location).Path }
+}
 Set-Location -LiteralPath $repoRoot
 
 # Check if git is available
@@ -84,8 +93,14 @@ if (-not $isRepo) {
     exit 0
 }
 
-# Read per-command config from git-config.yml
+# Read per-command config from git-config.yml (project override, then plugin default)
 $configFile = Join-Path $repoRoot ".specify/extensions/git/git-config.yml"
+if (-not (Test-Path -LiteralPath $configFile -PathType Leaf)) {
+    $bundledConfig = Join-Path $PSScriptRoot "../../git-config.yml"
+    if (Test-Path -LiteralPath $bundledConfig -PathType Leaf) {
+        $configFile = (Resolve-Path -LiteralPath $bundledConfig).Path
+    }
+}
 $enabled = $false
 $commitMsg = ""
 $commitStyle = "fixed"

@@ -184,15 +184,14 @@ function ConvertTo-CleanBranchName {
 }
 
 # ---------------------------------------------------------------------------
-# Source common.ps1 from the project's installed scripts.
-# Search locations in priority order:
-#  1. .specify/scripts/powershell/common.ps1 under the project root
-#  2. scripts/powershell/common.ps1 under the project root (source checkout)
+# Source common.ps1 in priority order:
+#  1. Target project's .specify/scripts/powershell/common.ps1 (if present)
+#  2. Shared plugin bundle's scripts/powershell/common.ps1
 #  3. git-common.ps1 next to this script (minimal fallback)
 # ---------------------------------------------------------------------------
 function Find-ProjectRoot {
     param([string]$StartDir)
-    $current = Resolve-Path -LiteralPath $StartDir
+    $current = (Resolve-Path -LiteralPath $StartDir).Path
     while ($true) {
         foreach ($marker in @('.specify', '.git')) {
             if (Test-Path -LiteralPath (Join-Path $current $marker)) {
@@ -200,25 +199,31 @@ function Find-ProjectRoot {
             }
         }
         $parent = Split-Path $current -Parent
-        if ($parent -eq $current) { return $null }
+        if ([string]::IsNullOrEmpty($parent) -or $parent -eq $current) { return $null }
         $current = $parent
     }
 }
 
-$projectRoot = Find-ProjectRoot -StartDir $PSScriptRoot
+$searchStart = if ($env:SPECIFY_INIT_DIR -and (Test-Path -LiteralPath $env:SPECIFY_INIT_DIR -PathType Container)) {
+    $env:SPECIFY_INIT_DIR
+} else {
+    (Get-Location).Path
+}
+$projectRoot = Find-ProjectRoot -StartDir $searchStart
 $commonLoaded = $false
 
+$candidates = @()
 if ($projectRoot) {
-    $candidates = @(
-        (Join-Path $projectRoot ".specify/scripts/powershell/common.ps1"),
-        (Join-Path $projectRoot "scripts/powershell/common.ps1")
-    )
-    foreach ($candidate in $candidates) {
-        if (Test-Path -LiteralPath $candidate) {
-            . $candidate
-            $commonLoaded = $true
-            break
-        }
+    $candidates += (Join-Path $projectRoot ".specify/scripts/powershell/common.ps1")
+    $candidates += (Join-Path $projectRoot "scripts/powershell/common.ps1")
+}
+$candidates += (Join-Path $PSScriptRoot "../../../../scripts/powershell/common.ps1")
+
+foreach ($candidate in $candidates) {
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+        . $candidate
+        $commonLoaded = $true
+        break
     }
 }
 
@@ -275,6 +280,12 @@ Set-Location -LiteralPath $repoRoot
 
 $specsDir = Join-Path $repoRoot 'specs'
 $configFile = Join-Path $repoRoot ".specify/extensions/git/git-config.yml"
+if (-not (Test-Path -LiteralPath $configFile -PathType Leaf)) {
+    $bundledConfig = Join-Path $PSScriptRoot "../../git-config.yml"
+    if (Test-Path -LiteralPath $bundledConfig -PathType Leaf) {
+        $configFile = (Resolve-Path -LiteralPath $bundledConfig).Path
+    }
+}
 
 function Read-GitConfigValue {
     param([string]$Key)

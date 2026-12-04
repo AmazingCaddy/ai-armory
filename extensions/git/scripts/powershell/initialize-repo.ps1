@@ -5,10 +5,10 @@
 # default branch config, git-flow, LFS, signing, etc.
 $ErrorActionPreference = 'Stop'
 
-# Find project root
+# Find project root (SPECIFY_INIT_DIR or current working directory; never plugin dir)
 function Find-ProjectRoot {
     param([string]$StartDir)
-    $current = Resolve-Path -LiteralPath $StartDir
+    $current = (Resolve-Path -LiteralPath $StartDir).Path
     while ($true) {
         foreach ($marker in @('.specify', '.git')) {
             if (Test-Path -LiteralPath (Join-Path $current $marker)) {
@@ -16,18 +16,33 @@ function Find-ProjectRoot {
             }
         }
         $parent = Split-Path $current -Parent
-        if ($parent -eq $current) { return $null }
+        if ([string]::IsNullOrEmpty($parent) -or $parent -eq $current) { return $null }
         $current = $parent
     }
 }
 
-$repoRoot = Find-ProjectRoot -StartDir $PSScriptRoot
-if (-not $repoRoot) { $repoRoot = Get-Location }
+if ($env:SPECIFY_INIT_DIR) {
+    $resolvedInit = Resolve-Path -LiteralPath $env:SPECIFY_INIT_DIR -ErrorAction SilentlyContinue
+    if (-not $resolvedInit -or -not (Test-Path -LiteralPath $resolvedInit.Path -PathType Container)) {
+        Write-Warning "[specify] Error: SPECIFY_INIT_DIR does not point to an existing directory: $($env:SPECIFY_INIT_DIR)"
+        exit 1
+    }
+    $repoRoot = $resolvedInit.Path
+} else {
+    $repoRoot = Find-ProjectRoot -StartDir (Get-Location).Path
+    if (-not $repoRoot) { $repoRoot = (Get-Location).Path }
+}
 Set-Location -LiteralPath $repoRoot
 
-# Read commit message from extension config, fall back to default
+# Read commit message from extension config, fall back to plugin default
 $commitMsg = "[Spec Kit] Initial commit"
 $configFile = Join-Path $repoRoot ".specify/extensions/git/git-config.yml"
+if (-not (Test-Path -LiteralPath $configFile -PathType Leaf)) {
+    $bundledConfig = Join-Path $PSScriptRoot "../../git-config.yml"
+    if (Test-Path -LiteralPath $bundledConfig -PathType Leaf) {
+        $configFile = (Resolve-Path -LiteralPath $bundledConfig).Path
+    }
+}
 if (Test-Path -LiteralPath $configFile) {
     foreach ($line in Get-Content -LiteralPath $configFile -Encoding UTF8) {
         if ($line -match '^init_commit_message:\s*(.+)$') {

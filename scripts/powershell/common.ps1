@@ -91,9 +91,10 @@ function Get-RepoRoot {
         return $specifyRoot
     }
 
-    # Final fallback to script location
-    # Use -LiteralPath to handle paths with wildcard characters
-    return (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "../../..")).Path
+    # Refuse falling back to the plugin/script directory when running from a shared bundle.
+    [Console]::Error.WriteLine("ERROR: Not inside a Spec Kit project (no .specify/ directory found). Run from the target repository root or set SPECIFY_INIT_DIR.")
+    if ($ReturnNullOnError) { return $null }
+    exit 1
 }
 
 function Get-CurrentBranch {
@@ -526,9 +527,15 @@ function Resolve-Template {
         }
     }
 
-    # Priority 4: Core templates
+    # Priority 4: Project core templates
     $core = Join-Path $base "$TemplateName.md"
     if (Test-Path -LiteralPath $core) { return $core }
+
+    # Priority 5: Shared plugin bundle default templates
+    $bundled = Join-Path $PSScriptRoot "../../templates/$TemplateName.md"
+    if (Test-Path -LiteralPath $bundled) {
+        return (Resolve-Path -LiteralPath $bundled).Path
+    }
 
     return $null
 }
@@ -778,13 +785,24 @@ except Exception as exc:
         }
     }
 
-    # Priority 4: Core templates (always "replace")
+    # Priority 4: Project core templates (always "replace")
     $core = Join-Path $base "$TemplateName.md"
     if (-not $effectiveBaseFound -and (Test-Path -LiteralPath $core)) {
         $layerPaths += $core
         $layerStrategies += 'replace'
         $layerSelectors += ''
         $layerPresets += 'core'
+        $effectiveBaseFound = $true
+    }
+
+    # Priority 5: Shared plugin bundle default templates (always "replace")
+    $bundled = Join-Path $PSScriptRoot "../../templates/$TemplateName.md"
+    if (-not $effectiveBaseFound -and (Test-Path -LiteralPath $bundled)) {
+        $layerPaths += (Resolve-Path -LiteralPath $bundled).Path
+        $layerStrategies += 'replace'
+        $layerSelectors += ''
+        $layerPresets += 'plugin-bundle'
+        $effectiveBaseFound = $true
     }
 
     if ($layerPaths.Count -eq 0) { return $null }
