@@ -27,23 +27,40 @@ Get-ChildItem "$env:USERPROFILE\.copilot\skills" -Directory -Filter "speckit-*" 
 
 ### 2. 安装插件
 
-从 GitHub 仓库直接安装：
+本仓库**同时支持作为 Copilot 插件市场（Marketplace）和独立插件安装**。
+
+#### 方式一：通过插件市场安装（推荐，同时支持 GitHub Copilot App UI 与 CLI）
+
+- **在 GitHub Copilot App 界面中**：打开 **Customize → Plugins / Marketplaces → Add marketplace**，填入 `wangwenb_microsoft/copilot-speckit-plugin`（或本地路径 `D:\copilot-speckit-plugin`），添加后即可看到并一键安装 `copilot-speckit-plugin`。
+- **在 Copilot CLI 中**：
 
 ```powershell
-copilot plugin install wangwenb_microsoft/copilot-speckit-plugin
+# 注册插件市场
+copilot plugin marketplace add wangwenb_microsoft/copilot-speckit-plugin
+
+# 浏览并安装插件（包含全部 22 个 skills）
+copilot plugin marketplace browse copilot-speckit-marketplace
+copilot plugin install copilot-speckit-plugin@copilot-speckit-marketplace
 ```
 
-或从本地克隆目录安装（适合本地调试与开发）：
+> 提示：本地开发调试时可用 `copilot plugin marketplace add D:\copilot-speckit-plugin`，通过本地市场安装的插件支持 live load，修改后重启会话即生效。
+
+#### 方式二：跳过插件市场，通过 CLI 直接安装
 
 ```powershell
+# 从 GitHub 仓库直接安装
+copilot plugin install wangwenb_microsoft/copilot-speckit-plugin
+
+# 或从本地克隆目录直接安装
 copilot plugin install D:\copilot-speckit-plugin
 ```
 
-### 3. 查看与卸载
+### 3. 查看、更新与卸载
 
 ```powershell
 copilot plugin list
-copilot plugin uninstall copilot-speckit-plugin
+copilot plugin update copilot-speckit-plugin@copilot-speckit-marketplace
+copilot plugin uninstall copilot-speckit-plugin@copilot-speckit-marketplace
 ```
 
 ## 微服务仓库接入（极简模式）
@@ -89,7 +106,10 @@ your-service-repo/
 
 ```text
 copilot-speckit-plugin/
-├── plugin.json
+├── .github/
+│   └── plugin/
+│       └── marketplace.json       # Copilot Plugin Marketplace 清单
+├── plugin.json                    # Copilot Plugin 清单
 ├── README.md
 ├── scripts/
 │   ├── init-min-repo.ps1

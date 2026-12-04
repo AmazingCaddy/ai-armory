@@ -1,0 +1,32 @@
+{
+  "name": "copilot-speckit-marketplace",
+  "owner": {
+    "name": "wangwenb_microsoft"
+  },
+  "metadata": {
+    "description": "Plugin marketplace for GitHub Spec Kit (v1.4.5 + git/bug/assess) in multi-repo microservice workflows.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "copilot-speckit-plugin",
+      "description": "Standalone GitHub Copilot plugin bundling Spec Kit core skills, PowerShell helper scripts, default templates, and official git/bug/assess extensions for multi-repo microservice workflows.",
+      "version": "1.0.0",
+      "source": "./",
+      "author": {
+        "name": "wangwenb_microsoft"
+      },
+      "repository": "https://github.com/wangwenb_microsoft/copilot-speckit-plugin",
+      "license": "MIT",
+      "keywords": [
+        "spec-kit",
+        "speckit",
+        "sdd",
+        "copilot",
+        "microservices",
+        "powershell"
+      ],
+      "category": "development"
+    }
+  ]
+}
