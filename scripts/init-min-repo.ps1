@@ -80,33 +80,52 @@ function Write-Utf8File {
     $script:created += $Path
 }
 
-# 1. .specify/.gitignore
+# 1. .specify/.gitignore (aligned with upstream Spec Kit default)
 $gitignoreContent = @"
-# Spec Kit local feature state (not committed)
+# Machine-local Spec Kit state — not meant to be shared.
+# Managed by the Specify CLI; safe to edit (your changes are preserved on refresh).
+
+# Local pointer to the current feature directory. Rewritten every time you
+# switch features, so it is per-checkout state rather than something to share.
 feature.json
-"@
+
+# Per-machine extension config overrides.
+extensions/*/local-config.yml
+
+# Executable adapter packages and their per-checkout provenance registry.
+# Execution consent is stored separately in the user's local trust registry.
+integrations/packages/
+integrations/packages.json
+"@ + "`n"
 Write-Utf8File -Path (Join-Path $specifyDir '.gitignore') -Content $gitignoreContent -AllowOverwrite:$Force
 
-# 2. .specify/init-options.json
+# 2. .specify/init-options.json (aligned with upstream Spec Kit CLI schema)
 $initOptions = [ordered]@{
     ai = 'copilot'
-    ai_commands_dir = $null
     ai_skills = $true
+    allow_symlinks = $false
     feature_numbering = $FeatureNumbering
     here = $true
-    plugin = 'copilot-speckit-plugin'
+    integration = 'copilot'
     script = 'ps'
     speckit_version = '1.4.5'
 } | ConvertTo-Json -Depth 4
 Write-Utf8File -Path (Join-Path $specifyDir 'init-options.json') -Content ($initOptions + "`n") -AllowOverwrite:$Force
 
-# 3. .specify/integration.json
+# 3. .specify/integration.json (aligned with upstream Spec Kit CLI schema)
 $integrationJson = [ordered]@{
+    version = '1.4.5'
+    integration_state_schema = 1
+    installed_integrations = @('copilot')
+    integration_settings = [ordered]@{
+        copilot = [ordered]@{
+            script = 'ps'
+            invoke_separator = '-'
+        }
+    }
     integration = 'copilot'
-    mode = 'plugin'
-    scripts_dir = $null
-    skills_provider = 'copilot-speckit-plugin'
-} | ConvertTo-Json -Depth 4
+    default_integration = 'copilot'
+} | ConvertTo-Json -Depth 5
 Write-Utf8File -Path (Join-Path $specifyDir 'integration.json') -Content ($integrationJson + "`n") -AllowOverwrite:$Force
 
 # 4. .specify/memory/constitution.md (never overwrite existing constitution)
