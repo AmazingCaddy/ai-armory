@@ -4,7 +4,7 @@
     Initialize minimal Spec Kit project state inside a target repository.
 
 .DESCRIPTION
-    Creates only the per-repository state files required by copilot-speckit-plugin
+    Creates only the per-repository state files required by speckit@ai-armory
     (no duplicated skills, scripts, or default templates):
       - .specify/.gitignore
       - .specify/init-options.json
@@ -14,6 +14,9 @@
 
 .PARAMETER TargetDir
     Target repository directory. Defaults to current working directory.
+
+.PARAMETER Agent
+    Target AI coding agent integration: 'copilot' (default), 'claude', or 'codex'.
 
 .PARAMETER FeatureNumbering
     Feature directory numbering strategy: 'sequential' (default) or 'timestamp'.
@@ -28,14 +31,17 @@
     it does not exist, to protect project principles).
 
 .EXAMPLE
-    .\scripts\init-min-repo.ps1 -TargetDir D:\repos\CMD-Svc-Tenant
+    .\plugins\speckit\scripts\init-min-repo.ps1 -TargetDir D:\repos\your-service-repo
 
 .EXAMPLE
-    .\scripts\init-min-repo.ps1 -TargetDir . -WithGitHooks
+    .\plugins\speckit\scripts\init-min-repo.ps1 -TargetDir . -Agent claude -WithGitHooks
 #>
 [CmdletBinding()]
 param(
     [string]$TargetDir = (Get-Location).Path,
+
+    [ValidateSet('copilot', 'claude', 'codex')]
+    [string]$Agent = 'copilot',
 
     [ValidateSet('sequential', 'timestamp')]
     [string]$FeatureNumbering = 'sequential',
@@ -101,30 +107,30 @@ Write-Utf8File -Path (Join-Path $specifyDir '.gitignore') -Content $gitignoreCon
 
 # 2. .specify/init-options.json (aligned with upstream Spec Kit CLI schema)
 $initOptions = [ordered]@{
-    ai = 'copilot'
+    ai = $Agent
     ai_skills = $true
     allow_symlinks = $false
     feature_numbering = $FeatureNumbering
     here = $true
-    integration = 'copilot'
+    integration = $Agent
     script = 'ps'
     speckit_version = '1.4.5'
 } | ConvertTo-Json -Depth 4
 Write-Utf8File -Path (Join-Path $specifyDir 'init-options.json') -Content ($initOptions + "`n") -AllowOverwrite:$Force
 
 # 3. .specify/integration.json (aligned with upstream Spec Kit CLI schema)
+$integrationSettings = [ordered]@{}
+$integrationSettings[$Agent] = [ordered]@{
+    script = 'ps'
+    invoke_separator = '-'
+}
 $integrationJson = [ordered]@{
     version = '1.4.5'
     integration_state_schema = 1
-    installed_integrations = @('copilot')
-    integration_settings = [ordered]@{
-        copilot = [ordered]@{
-            script = 'ps'
-            invoke_separator = '-'
-        }
-    }
-    integration = 'copilot'
-    default_integration = 'copilot'
+    installed_integrations = @($Agent)
+    integration_settings = $integrationSettings
+    integration = $Agent
+    default_integration = $Agent
 } | ConvertTo-Json -Depth 5
 Write-Utf8File -Path (Join-Path $specifyDir 'integration.json') -Content ($integrationJson + "`n") -AllowOverwrite:$Force
 
@@ -145,7 +151,7 @@ if (-not (Test-Path -LiteralPath $constitutionPath)) {
 # 5. Optional git extension hooks & config override
 if ($WithGitHooks) {
     $extensionsYml = @"
-# Spec Kit extension hook registrations (managed for copilot-speckit-plugin)
+# Spec Kit extension hook registrations (managed for speckit@ai-armory)
 hooks:
   before_specify:
     - extension: git
