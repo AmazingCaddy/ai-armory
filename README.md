@@ -1,140 +1,123 @@
-# copilot-speckit-plugin
+# ai-armory
 
-独立的 **GitHub Copilot Plugin**，将 [GitHub Spec Kit](https://github.com/github/spec-kit)（v1.4.5）的核心技能、PowerShell 辅助脚本、默认模板以及官方扩展（`git`、`bug`、`assess`）打包为一个可插拔插件，解决微服务多仓库架构下每个 repo 重复提交大量脚手架文件的问题。
+跨端 **AI Agent 插件市场（Marketplace）**，统一托管可复用的 Skills、工作流脚本与 MCP 插件，同时兼容 **GitHub Copilot**（App & CLI）、**Claude Code** 与 **Codex**。
 
-## 包含内容
+仓库遵循 [Agent Plugins 1.0](https://agent-plugins.org/) 与多端 Marketplace 清单规范：
+- 根级双清单同步：`.claude-plugin/marketplace.json`（Claude Code / Copilot / Codex 通用）与 `.github/plugin/marketplace.json`（GitHub Copilot 原生优先路径）。
+- 插件级双清单同步：`plugins/<name>/plugin.json`（严格遵守 Agent Plugins 1.0 closed schema）与 `plugins/<name>/.claude-plugin/plugin.json`（Claude Code 兼容清单）。
 
-- **22 个 Copilot Skills**（位于 `skills/`）：
-  - **核心流程（9 个）**：`speckit-constitution`、`speckit-specify`、`speckit-clarify`、`speckit-plan`、`speckit-tasks`、`speckit-checklist`、`speckit-analyze`、`speckit-implement`、`speckit-converge`
-  - **Git 扩展（5 个）**：`speckit-git-feature`、`speckit-git-commit`、`speckit-git-initialize`、`speckit-git-remote`、`speckit-git-validate`
-  - **Bug 扩展（3 个）**：`speckit-bug-assess`、`speckit-bug-fix`、`speckit-bug-test`
-  - **Assess 扩展（5 个）**：`speckit-assess-intake`、`speckit-assess-research`、`speckit-assess-shape`、`speckit-assess-decide`、`speckit-assess-define`
-- **共享 PowerShell 核心脚本**（`scripts/powershell/`）：已改造为安全解析目标仓库根目录（支持当前工作目录或 `SPECIFY_INIT_DIR`，不会误识别插件目录），并支持“项目覆写优先 + 插件内置默认模板兜底”。
-- **共享默认模板**（`templates/`）：`spec-template.md`、`plan-template.md`、`tasks-template.md`、`checklist-template.md`、`constitution-template.md`。
-- **Git 扩展脚本与默认配置**（`extensions/git/`）：已改造为从目标仓库而非脚本自身目录定位项目根路径，支持项目内 `.specify/extensions/git/git-config.yml` 覆写与插件内置默认配置兜底。
-- **最小化微服务初始化脚本**（`scripts/init-min-repo.ps1`）：在任意业务仓库只生成 4 个轻量状态文件，不再复制 skills/scripts/templates。
+## 插件目录
 
-## 安装与卸载
+| 插件 | 安装标识 | 版本 | 类型 | 说明 | 文档 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `speckit` | `speckit@ai-armory` | `1.0.0` | Skills + Scripts + Templates | 打包 GitHub Spec Kit（v1.4.5）核心 SDD 工作流、PowerShell 脚本、默认模板及 `git` / `bug` / `assess` 官方扩展（共 22 个 Skills），面向多仓库微服务开发 | [README](./plugins/speckit/README.md) |
 
-### 1. 清理旧的手动用户级 Skills（如曾手动拷贝）
+## 安装与更新
 
-Copilot 技能加载优先级为：项目 `.github/skills/` > 个人 `~/.copilot/skills/` > 插件 `skills/`。  
-如果你之前手动把 `speckit-*` 拷贝过到 `%USERPROFILE%\.copilot\skills\`，安装插件前请先移除，避免个人目录旧版本遮蔽插件：
+### GitHub Copilot（App UI & CLI）
 
-```powershell
-Get-ChildItem "$env:USERPROFILE\.copilot\skills" -Directory -Filter "speckit-*" | Remove-Item -Recurse -Force
-```
+#### 方式一：GitHub Copilot App UI
+1. 打开 **Customize → Plugins / Marketplaces → Add marketplace**。
+2. 填入 `AmazingCaddy/ai-armory`（本地开发调试可填本机克隆路径，例如 `<path-to-ai-armory>`）。
+3. 在市场列表中一键安装 `speckit`（`speckit@ai-armory`）。
 
-### 2. 安装插件
-
-本仓库**同时支持作为 Copilot 插件市场（Marketplace）和独立插件安装**。
-
-#### 方式一：通过插件市场安装（推荐，同时支持 GitHub Copilot App UI 与 CLI）
-
-- **在 GitHub Copilot App 界面中**：打开 **Customize → Plugins / Marketplaces → Add marketplace**，填入 `wangwenb_microsoft/copilot-speckit-plugin`（或本地路径 `D:\copilot-speckit-plugin`），添加后即可看到并一键安装 `copilot-speckit-plugin`。
-- **在 Copilot CLI 中**：
-
+#### 方式二：GitHub Copilot CLI
 ```powershell
 # 注册插件市场
-copilot plugin marketplace add wangwenb_microsoft/copilot-speckit-plugin
+copilot plugin marketplace add AmazingCaddy/ai-armory
 
-# 浏览并安装插件（包含全部 22 个 skills）
-copilot plugin marketplace browse copilot-speckit-marketplace
-copilot plugin install copilot-speckit-plugin@copilot-speckit-marketplace
-```
+# 浏览并安装插件
+copilot plugin marketplace browse ai-armory
+copilot plugin install speckit@ai-armory
 
-> 提示：本地开发调试时可用 `copilot plugin marketplace add D:\copilot-speckit-plugin`，通过本地市场安装的插件支持 live load，修改后重启会话即生效。
-
-#### 方式二：跳过插件市场，通过 CLI 直接安装
-
-```powershell
-# 从 GitHub 仓库直接安装
-copilot plugin install wangwenb_microsoft/copilot-speckit-plugin
-
-# 或从本地克隆目录直接安装
-copilot plugin install D:\copilot-speckit-plugin
-```
-
-### 3. 查看、更新与卸载
-
-```powershell
+# 查看、更新与卸载
 copilot plugin list
-copilot plugin update copilot-speckit-plugin@copilot-speckit-marketplace
-copilot plugin uninstall copilot-speckit-plugin@copilot-speckit-marketplace
+copilot plugin update speckit@ai-armory
+copilot plugin uninstall speckit@ai-armory
 ```
 
-## 微服务仓库接入（极简模式）
+> 本地开发调试时可用 `copilot plugin marketplace add <path-to-ai-armory>`，通过本地市场安装的插件修改后重启会话即可生效。
 
-每个微服务仓库**无需**运行完整的 `specify init`，也不再需要提交 `.github/skills/`、`.specify/scripts/` 或 `.specify/templates/`。只需在目标仓库生成最小 `.specify/` 状态目录：
+### Claude Code
+
+在 Claude Code 会话中运行：
+
+```text
+# 注册插件市场
+/plugin marketplace add AmazingCaddy/ai-armory
+
+# 安装插件
+/plugin install speckit@ai-armory
+
+# 更新与卸载
+/plugin marketplace update ai-armory
+/plugin uninstall speckit@ai-armory
+```
+
+### Codex
+
+Codex 可通过仓库根级 `.claude-plugin/marketplace.json` 与标准 Agent Skills 目录（`plugins/<name>/skills/`）复用本市场插件：
 
 ```powershell
-# 在目标微服务仓库中初始化最小 .specify/ 状态（仅 4 个文件）
-pwsh -File D:\copilot-speckit-plugin\scripts\init-min-repo.ps1 -TargetDir D:\path\to\your-service-repo
+# 克隆仓库到本地
+git clone https://github.com/AmazingCaddy/ai-armory.git <path-to-ai-armory>
 
-# 如需启用 git 扩展 hooks（before_specify 自动建分支 / after_* 自动提交确认）
-pwsh -File D:\copilot-speckit-plugin\scripts\init-min-repo.ps1 -TargetDir D:\path\to\your-service-repo -WithGitHooks
+# 方式 A：通过 Codex 插件市场配置引用 <path-to-ai-armory>（读取 .claude-plugin/marketplace.json）
+# 方式 B：将所需插件的 skills 目录软链接/同步至个人 Codex skills 目录（例如 ~/.codex/skills/）
 ```
 
-目标仓库中仅保留以下项目专属文件：
+> 如需在目标微服务仓库初始化 `.specify/` 状态，请参见 [plugins/speckit/README.md](./plugins/speckit/README.md)。
+
+## 新增 Skill / MCP 插件指南
+
+仓库采用多插件 Monorepo 结构，新增插件时请遵守以下目录约定：
 
 ```text
-your-service-repo/
-├── .specify/
-│   ├── .gitignore                 # 忽略 feature.json
-│   ├── init-options.json          # 编号模式等项目配置
-│   ├── integration.json           # 标记由插件托管
-│   ├── memory/
-│   │   └── constitution.md        # 本服务的架构宪章
-│   └── templates/overrides/       # （可选）仅在需要覆盖某模板时创建
-└── specs/                         # 业务需求与设计文档（spec/plan/tasks）
-```
-
-## 多仓库工作区使用方式
-
-- **方式 A（推荐）**：在目标微服务仓库目录下使用 Copilot，直接输入 `/speckit-constitution`、`/speckit-specify`、`/speckit-plan`、`/speckit-tasks`、`/speckit-implement` 等技能。
-- **方式 B（父目录多仓工作区）**：如果工作区打开在多个微服务的上层目录，执行前告知 Copilot 目标仓库，或设置环境变量 `$env:SPECIFY_INIT_DIR = "D:\path\to\your-service-repo"`，所有脚本会自动定位到目标微服务而非上层目录。
-
-## 项目级自定义覆盖
-
-即使使用共享插件，单个微服务依然随时可以做个性化覆盖，优先级如下：
-
-1. **脚本覆写**：若目标仓库存在 `.specify/scripts/powershell/<script>.ps1`，技能会优先执行项目内脚本。
-2. **模板覆写**：`common.ps1` 保持 Spec Kit 原生优先级：`.specify/templates/overrides/` → `presets/` → `extensions/` → `.specify/templates/` → **插件内置 `templates/`**。
-3. **Git 扩展配置覆写**：优先读取项目内 `.specify/extensions/git/git-config.yml`，不存在时回退至插件内置默认值。
-
-## 仓库目录结构
-
-```text
-copilot-speckit-plugin/
+ai-armory/
+├── .claude-plugin/
+│   └── marketplace.json            # 通用 Marketplace 清单（与 .github/plugin/marketplace.json 保持完全一致）
 ├── .github/
 │   └── plugin/
-│       └── marketplace.json       # Copilot Plugin Marketplace 清单
-├── plugin.json                    # Copilot Plugin 清单
-├── README.md
+│       └── marketplace.json        # GitHub Copilot 原生优先 Marketplace 清单
 ├── scripts/
-│   ├── init-min-repo.ps1
-│   └── powershell/
-│       ├── common.ps1
-│       ├── check-prerequisites.ps1
-│       ├── create-new-feature.ps1
-│       ├── markdown_sections.py
-│       ├── resolve-template.ps1
-│       ├── setup-plan.ps1
-│       └── setup-tasks.ps1
-├── templates/
-│   ├── checklist-template.md
-│   ├── constitution-template.md
-│   ├── plan-template.md
-│   ├── spec-template.md
-│   └── tasks-template.md
-├── extensions/
-│   └── git/
-│       ├── git-config.yml
-│       ├── config-template.yml
-│       └── scripts/powershell/
-│           ├── auto-commit.ps1
-│           ├── create-new-feature-branch.ps1
-│           ├── git-common.ps1
-│           └── initialize-repo.ps1
-└── skills/                        # 22 个 speckit-* skills
+│   └── validate-marketplace.ps1    # 仓库结构、清单与 Skill frontmatter 校验脚本
+├── plugins/
+│   ├── speckit/                    # 已有 Spec Kit 插件
+│   └── <your-plugin>/              # 新插件目录（kebab-case）
+│       ├── plugin.json             # Agent Plugins 1.0 closed schema（禁止添加非 1.0 的 skills 字段）
+│       ├── .claude-plugin/
+│       │   └── plugin.json         # Claude Code 插件清单（可声明 skills / mcpServers 等）
+│       ├── .mcp.json               # （可选）MCP Server 插件配置
+│       ├── README.md               # 插件独立使用说明
+│       └── skills/                 # （可选）自动发现的 Skills 目录
+│           └── <skill-name>/       # kebab-case，须与 SKILL.md frontmatter 中的 name 一致
+│               └── SKILL.md
+├── LICENSE
+└── README.md
 ```
+
+### 新增插件步骤
+
+1. 在 `plugins/<your-plugin>/` 下创建插件目录与内容（Skill 插件放入 `skills/<skill-name>/SKILL.md`，MCP 插件添加 `.mcp.json`）。
+2. 编写 `plugins/<your-plugin>/plugin.json`：
+   - 必须声明 `"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"`。
+   - 仅使用 Agent Plugins 1.0 允许字段：`name`、`version`、`description`、`author`、`homepage`、`repository`、`license`、`keywords`。
+3. 编写 `plugins/<your-plugin>/.claude-plugin/plugin.json`（`name` 需与 `plugin.json` 及 `marketplace.json` 完全一致；如有 Skills，可声明 `"skills": "./skills/"`）。
+4. 在 `.claude-plugin/marketplace.json` 与 `.github/plugin/marketplace.json` 中同步注册该插件（`source` 为 `./plugins/<your-plugin>`），并确保两份文件内容完全一致。
+5. 运行校验脚本确认全部检查通过：
+
+```powershell
+pwsh -File scripts/validate-marketplace.ps1
+```
+
+## 校验脚本
+
+执行以下命令验证 Marketplace 清单一致性、Agent Plugins 1.0 schema、Skill frontmatter 规范及敏感信息脱敏：
+
+```powershell
+pwsh -File scripts/validate-marketplace.ps1
+```
+
+## License
+
+[MIT](./LICENSE) © 2026 AmazingCaddy
